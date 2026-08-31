@@ -9,7 +9,11 @@ import service.UsuarioService;
 @RequestMapping("/usuarios")
 public class UsuarioController {
 
-    private UsuarioService usuarioService = new UsuarioService();
+    private final UsuarioService usuarioService;
+
+    public UsuarioController(UsuarioService usuarioService) {
+        this.usuarioService = usuarioService;
+    }
 
     @GetMapping("/cadastro")
     public String abrirCadastro() {

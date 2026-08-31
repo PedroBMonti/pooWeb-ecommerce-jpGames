@@ -1,14 +1,36 @@
 package model;
 
+import jakarta.persistence.*;
+
+import java.math.BigDecimal;
+
+@Entity
+@Table(name = "jogo")
 public class Jogo {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private int id;
+
     private String titulo;
+
     private String descricao;
-    private double preco;
+
+    @Column(precision = 10, scale = 2)
+    private BigDecimal preco;
+
+    @Column(name = "categoria_id")
     private int categoriaId;
+
+    @Column(name = "url_imagem")
     private String urlImagem;
+
     private String desenvolvedora;
+
+    @Column(name = "requisitos_minimos")
     private String requisitosMinimos;
+
+    @Column(name = "requisitos_recomendados")
     private String requisitosRecomendados;
 
     public Jogo() {
@@ -18,7 +40,7 @@ public class Jogo {
         this.id = id;
         this.titulo = titulo;
         this.descricao = descricao;
-        this.preco = preco;
+        this.preco = BigDecimal.valueOf(preco);
         this.categoriaId = categoriaId;
         this.urlImagem = urlImagem;
     }
@@ -28,7 +50,7 @@ public class Jogo {
         this.id = id;
         this.titulo = titulo;
         this.descricao = descricao;
-        this.preco = preco;
+        this.preco = BigDecimal.valueOf(preco);
         this.categoriaId = categoriaId;
         this.urlImagem = urlImagem;
         this.desenvolvedora = desenvolvedora;
@@ -61,11 +83,11 @@ public class Jogo {
     }
 
     public double getPreco() {
-        return preco;
+        return preco.doubleValue();
     }
 
     public void setPreco(double preco) {
-        this.preco = preco;
+        this.preco = BigDecimal.valueOf(preco);
     }
 
     public int getCategoriaId() {

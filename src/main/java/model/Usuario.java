@@ -1,24 +1,29 @@
 package model;
 
+import jakarta.persistence.*;
+
+@Entity
+@Table(name = "usuario")
 public class Usuario {
 
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private int id;
+
     private String nome;
+
     private String email;
+
     private String senha;
+
     private String perfil;
+
     private String apelido;
+
+    @Column(name = "foto_url")
     private String fotoUrl;
 
     public Usuario() {
-    }
-
-    public Usuario(int id, String nome, String email, String senha, String perfil) {
-        this.id = id;
-        this.nome = nome;
-        this.email = email;
-        this.senha = senha;
-        this.perfil = perfil;
     }
 
     public Usuario(int id, String nome, String email, String senha, String perfil, String apelido, String fotoUrl) {
