@@ -3,6 +3,7 @@ package service;
 import model.Usuario;
 import org.springframework.stereotype.Service;
 import repository.UsuarioRepository;
+import exception.RecursoNaoEncontradoException;
 
 import java.util.List;
 import java.util.Optional;
@@ -28,13 +29,24 @@ public class UsuarioService {
         return usuarioRepository.save(usuario);
     }
 
+    private Usuario buscarOuFalhar(int id) {
+        return usuarioRepository.findById(id)
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Usuario com id " + id + " não existe."));
+    }
+
     public Usuario atualizar(int id, Usuario usuario) {
-        usuario.setId(id);
-        return usuarioRepository.save(usuario);
+        Usuario atual = buscarOuFalhar(id);
+        atual.setNome(usuario.getNome());
+        atual.setEmail(usuario.getEmail());
+        atual.setSenha(usuario.getSenha());
+        atual.setPerfil(usuario.getPerfil());
+        atual.setApelido(usuario.getApelido());
+        atual.setFotoUrl(usuario.getFotoUrl());
+        return usuarioRepository.save(atual);
     }
 
     public void deletar(int id) {
-        usuarioRepository.deleteById(id);
+        usuarioRepository.delete(buscarOuFalhar(id));
     }
 
     public void cadastrarCliente(Usuario usuario) {

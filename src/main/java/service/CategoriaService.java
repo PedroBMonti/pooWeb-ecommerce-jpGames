@@ -3,6 +3,7 @@ package service;
 import model.Categoria;
 import org.springframework.stereotype.Service;
 import repository.CategoriaRepository;
+import exception.RecursoNaoEncontradoException;
 
 import java.util.List;
 import java.util.Optional;
@@ -28,12 +29,18 @@ public class CategoriaService {
         return categoriaRepository.save(categoria);
     }
 
+    private Categoria buscarOuFalhar(int id) {
+        return categoriaRepository.findById(id)
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Categoria com id " + id + " não existe."));
+    }
+
     public Categoria atualizar(int id, Categoria categoria) {
-        categoria.setId(id);
-        return categoriaRepository.save(categoria);
+        Categoria atual = buscarOuFalhar(id);
+        atual.setNome(categoria.getNome());
+        return categoriaRepository.save(atual);
     }
 
     public void deletar(int id) {
-        categoriaRepository.deleteById(id);
+        categoriaRepository.delete(buscarOuFalhar(id));
     }
 }
