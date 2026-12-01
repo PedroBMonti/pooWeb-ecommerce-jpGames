@@ -1,250 +1,157 @@
-
+# JpGames — API REST (POO Web II)
 
 ## Autor
 
 **João Pedro Bohrer Monti**
 
-Curso: Sistemas para Internet
+Curso Superior de Tecnologia em Sistemas para Internet — Universidade Federal de Santa Maria (UFSM)
 
-Disciplina: POO Web 1
-
-Universidade Federal de Santa Maria - UFSM
+Disciplina: DPADP0346 — Programação Orientada a Objetos para Web II — Prof. Alencar Machado
 
 ---
-# JpGames
 
-Projeto desenvolvido para a disciplina de **POO Web 1**.
+## Sobre o projeto
 
-O **JpGames** é uma loja virtual de jogos digitais. O sistema permite que usuários visualizem jogos, filtrem por categoria, vejam detalhes dos produtos, adicionem jogos ao carrinho, finalizem compras e acessem sua biblioteca de jogos comprados.
-
-Também existe uma área administrativa, onde o administrador pode gerenciar jogos e categorias.
-
----
+O JpGames é uma loja virtual de jogos digitais. Na disciplina de POO Web I ele foi desenvolvido com Spring MVC, JSP e JDBC. Em POO Web II o sistema foi refatorado para uma **API REST** (sem frontend), com Spring Boot, JPA, Flyway, documentação Swagger, autenticação JWT e Docker.
 
 ## Links da entrega
 
-### Repositório GitHub
-
-https://github.com/PedroBMonti/pooWeb-ecommerce-jpGames
-
-### Vídeo de apresentação
-
-https://drive.google.com/file/d/1lh-nWoUeCVjW8flVnncssCe6_JW5eMPQ/view?usp=sharing
+- Repositório: https://github.com/PedroBMonti/pooWeb-ecommerce-jpGames
+- Vídeo de apresentação: LINK_DO_VIDEO
 
 ---
 
-## Tecnologias utilizadas
+## Tecnologias
 
-* Java
-* Spring MVC
-* Maven
-* JSP
-* JDBC
-* PostgreSQL
-* HTML
-* CSS
-* WildFly
+- Java 17 e Maven
+- Spring Boot 3.3.2 (Web, Validation, Data JPA, Security)
+- Hibernate / JPA com `@ManyToOne` (Jogo → Categoria), `@OneToMany` (Categoria → Jogos) e relação muitos-para-muitos entre Usuário e Jogo, mapeada pela entidade de associação `Biblioteca`
+- PostgreSQL 16
+- Flyway (migrations V1 e V2)
+- Springdoc OpenAPI / Swagger UI 2.6.0
+- Spring Security com JWT (biblioteca `java-jwt` 4.4.0) e senhas com BCrypt
+- Docker e Docker Compose
+- Postman (coleção de testes)
 
 ---
 
-## Funcionalidades do sistema
+## Como executar
 
-### Área do cliente
+Pré-requisito: Docker Desktop instalado e em execução.
 
-* Visualização dos jogos disponíveis
-* Filtro de jogos por categoria
-* Tela de detalhes do jogo
-* Cadastro de usuário
-* Login e logout
-* Carrinho de compras
-* Finalização de compra
-* Biblioteca de jogos comprados
-* Alteração de avatar do usuário
+```bash
+git clone https://github.com/PedroBMonti/pooWeb-ecommerce-jpGames.git
+cd pooWeb-ecommerce-jpGames
+docker compose up -d --build
+```
 
-### Área administrativa
+Depois que subir (cerca de 10 segundos após o build):
 
-* Cadastro de jogos
-* Edição de jogos
-* Exclusão de jogos
-* Cadastro de categorias
-* Edição de categorias
-* Exclusão de categorias
+- API: http://localhost:8080
+- Swagger: http://localhost:8080/swagger-ui/index.html
+
+O Flyway cria as tabelas e carrega os dados iniciais automaticamente na primeira execução.
+
+Para parar: `docker compose down`. Para apagar também o banco e recomeçar do zero: `docker compose down -v`.
+
+### Executar pela IDE
+
+Suba só o banco com `docker compose up -d db` e rode a classe `JpGamesApplication`. Por padrão ela conecta em `localhost:5432`.
+
+### Variáveis de ambiente
+
+| Variável | Padrão | Uso |
+| --- | --- | --- |
+| `DB_URL` | `jdbc:postgresql://localhost:5432/jpgames` | URL do banco |
+| `DB_USER` | `postgres` | Usuário do banco |
+| `DB_PASSWORD` | `1234` | Senha do banco |
+| `JWT_SECRET` | segredo de desenvolvimento | Chave usada para assinar os tokens JWT |
+
+Em produção, defina `JWT_SECRET` e `DB_PASSWORD` com valores próprios.
+
+---
+
+## Usuário de teste
+
+| Perfil | E-mail | Senha |
+| --- | --- | --- |
+| admin | `admin@jpgames.com` | `admin123` |
+
+O admin é criado pela migration V2. Clientes se cadastram pelo endpoint público `POST /api/usuarios` (o perfil é sempre `cliente`).
+
+---
+
+## Autenticação (JWT)
+
+1. Faça `POST /api/login` com `{"email": "...", "senha": "..."}` e copie o `token` da resposta.
+2. Envie o token no cabeçalho `Authorization: Bearer <token>`.
+3. No Swagger, clique em **Authorize** e cole apenas o token (sem a palavra Bearer).
+
+O token vale 2 horas. Sem token ou com token inválido a API responde `401`; com um perfil sem permissão, `403`.
+
+---
+
+## Endpoints
+
+| Método | Rota | Acesso |
+| --- | --- | --- |
+| POST | `/api/login` | Público |
+| POST | `/api/usuarios` | Público (cadastro de cliente) |
+| GET | `/api/usuarios/me` | Usuário logado |
+| GET | `/api/usuarios`, `/api/usuarios/{id}` | Admin |
+| PUT | `/api/usuarios/{id}` | Admin |
+| DELETE | `/api/usuarios/{id}` | Admin |
+| GET | `/api/categorias`, `/api/categorias/{id}` | Público |
+| GET | `/api/categorias/{id}/jogos` | Público |
+| POST, PUT, DELETE | `/api/categorias`, `/api/categorias/{id}` | Admin |
+| GET | `/api/jogos`, `/api/jogos/{id}` | Público |
+| POST, PUT, DELETE | `/api/jogos`, `/api/jogos/{id}` | Admin |
+| GET | `/api/biblioteca`, `/api/biblioteca/{jogoId}` | Usuário logado (a própria biblioteca) |
+| POST, DELETE | `/api/biblioteca/{jogoId}` | Usuário logado (adiciona ou remove um jogo) |
+
+A documentação completa, com exemplos de requisição e resposta, está no Swagger.
+
+### Regras de negócio e respostas de erro
+
+- Dados inválidos: `400` com a lista de campos e mensagens.
+- Recurso inexistente (ou categoria inexistente ao cadastrar um jogo): `404`.
+- E-mail ou nome de categoria já cadastrado: `409`.
+- Categoria que possui jogos não pode ser excluída: `409`.
+- Jogo que está na biblioteca de algum usuário não pode ser excluído, e usuário com jogos na biblioteca não pode ser excluído: `409`.
+- Adicionar à biblioteca um jogo que já está nela: `409`; jogo inexistente: `404`.
+- As respostas de usuário nunca incluem a senha, que é guardada com BCrypt.
+
+---
+
+## Coleção do Postman
+
+A coleção está em `postman/JpGames-API.postman_collection.json`, com 57 requisições e 79 asserções automatizadas. Ela faz os logins, guarda os tokens em variáveis e cobre os casos de sucesso e de erro (`400`, `401`, `403`, `404`, `409`).
+
+No Postman: importe o arquivo e use **Run collection** com a API em execução.
+
+Sem instalar o Postman, pelo Docker (Newman):
+
+```bash
+docker run --rm -v "$(pwd)/postman:/etc/newman" postman/newman run JpGames-API.postman_collection.json --env-var "baseUrl=http://host.docker.internal:8080"
+```
 
 ---
 
 ## Estrutura do projeto
 
-O projeto segue o padrão **MVC**, separando as responsabilidades em camadas.
+Dentro de `src/main/java`:
 
-```text
-src/main/java
-├── controller
-├── dao
-├── model
-├── service
-└── util
-```
+- `br/ufsm/jpgames`: `JpGamesApplication` (inicialização e configuração do Swagger)
+- `controller/api`: controllers REST
+- `service`: regras de negócio
+- `repository`: repositórios Spring Data JPA
+- `model`: entidades JPA
+- `dto`: objetos de entrada e saída da API
+- `security`: filtro JWT, geração do token e configuração do Spring Security
+- `exception`: exceções e tratamento global de erros
 
-### Model
-
-Contém as classes principais do sistema, como:
-
-* `Jogo`
-* `Categoria`
-* `Usuario`
-
-### DAO
-
-Contém as classes responsáveis pelo acesso ao banco de dados, como:
-
-* `JogoDAO`
-* `CategoriaDAO`
-* `UsuarioDAO`
-* `BibliotecaDAO`
-
-### Service
-
-Contém classes responsáveis por centralizar regras de negócio do sistema.
-
-Foram criadas as classes:
-
-* `CarrinhoService`
-* `UsuarioService`
-
-O `CarrinhoService` centraliza regras como:
-
-* adicionar jogo ao carrinho;
-* remover jogo do carrinho;
-* calcular o total da compra;
-* verificar se o usuário está logado;
-* verificar se o carrinho está vazio;
-* finalizar a compra;
-* impedir compra duplicada;
-* adicionar jogos comprados na biblioteca do usuário.
-
-O `UsuarioService` centraliza a regra de cadastro público de usuários, definindo novos usuários com perfil `cliente`.
-
-### Controller
-
-Contém os controllers do Spring MVC, responsáveis por receber as requisições e direcionar o fluxo do sistema.
-
-Exemplos:
-
-* `JogoController`
-* `CategoriaController`
-* `LoginController`
-* `CarrinhoController`
-* `UsuarioController`
-
-### Views
-
-As telas do sistema foram feitas com **JSP**, utilizando HTML e CSS.
-
----
-
-## Fluxo da aplicação
-
-O fluxo principal da aplicação segue a estrutura:
-
-```text
-JSP/View → Controller → Service → DAO → Banco de Dados
-```
-
-Os controllers recebem as requisições e chamam os services.
-Os services concentram as regras de negócio e utilizam os DAOs para acessar o banco de dados.
-
----
+Em `src/main/resources`: o `application.properties` e a pasta `db/migration`, com a V1 (estrutura) e a V2 (dados iniciais).
 
 ## Banco de dados
 
-O banco de dados utilizado é o **PostgreSQL**.
-
-As principais tabelas do sistema são:
-
-* `usuario`
-* `categoria`
-* `jogo`
-* `biblioteca`
-
-### Relações principais
-
-* Uma categoria pode possuir vários jogos.
-* Um usuário pode possuir vários jogos em sua biblioteca.
-* A tabela `biblioteca` relaciona usuários e jogos comprados.
-
-O backup atualizado do banco de dados está disponível no arquivo:
-
-```text
-backup_jpgames.sql
-```
-
----
-
-## Validações e regras implementadas
-
-O sistema possui validações básicas nos formulários, como:
-
-* Campos obrigatórios
-* Validação de e-mail
-* Tamanho mínimo de senha
-* Limite de caracteres em campos de texto
-
-Também foi implementada uma regra para evitar compra duplicada. Antes de finalizar uma compra, o sistema verifica se o jogo já está na biblioteca do usuário. Caso já esteja, a compra não é finalizada novamente.
-
-Essa regra fica centralizada no `CarrinhoService`.
-
----
-
-## Segurança e sessão
-
-O sistema possui controle de sessão para usuários logados.
-
-Funcionalidades como finalizar compra e acessar a conta dependem de login.
-
-A área administrativa possui verificação de perfil, permitindo acesso apenas ao usuário administrador.
-
-As operações com banco de dados utilizam `PreparedStatement`, ajudando a evitar SQL Injection básico.
-
----
-
-## Como executar o projeto
-
-### 1. Clonar o repositório
-
-```bash
-git clone https://github.com/PedroBMonti/pooWeb-ecommerce-jpGames.git
-```
-
-### 2. Importar o banco de dados
-
-Crie um banco no PostgreSQL com o nome:
-
-```text
-jpgames
-```
-
-Depois importe o arquivo SQL disponibilizado no projeto:
-
-```text
-backup_jpgames.sql
-```
-
-### 3. Configurar a conexão com o banco
-
-Verifique a classe de conexão do projeto e ajuste usuário e senha conforme o seu PostgreSQL local.
-
-Exemplo de configuração esperada:
-
-```text
-Banco: jpgames
-Porta: 5432
-Usuário: postgres
-Senha: sua_senha
-```
-
-### 4. Rodar o projeto
-
-O projeto foi desenvolvido para rodar em um servidor Java Web, como o WildFly.
-cuidado ao adicionar artefato como o war:explode para que ele rode e suba o sistema online, de acordo com o que ja foi passado pelo professor em sala de aula para o projeto da disciplina.
----
-
+As tabelas `usuario`, `categoria`, `jogo` e `biblioteca` são criadas pela migration V1. A V2 insere o usuário admin, cinco categorias e três jogos de exemplo. A tabela `biblioteca` liga usuário e jogo (muitos-para-muitos), guarda a data de compra e tem `UNIQUE (usuario_id, jogo_id)`. Por ter colunas além das duas chaves, ela é mapeada como entidade de associação (`Biblioteca`, com dois `@ManyToOne`), e não como `@ManyToMany` simples.

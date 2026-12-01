@@ -1,32 +1,88 @@
 package service;
 
-import model.Usuario;
-import org.springframework.stereotype.Service;
-import repository.UsuarioRepository;
+import dto.UsuarioRequest;
+import dto.UsuarioResponse;
+import dto.UsuarioUpdateRequest;
 import exception.RecursoNaoEncontradoException;
+import exception.RegraNegocioException;
+import model.Usuario;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Service;
+import repository.BibliotecaRepository;
+import repository.UsuarioRepository;
 
 import java.util.List;
-import java.util.Optional;
 
 @Service
 public class UsuarioService {
 
     private final UsuarioRepository usuarioRepository;
+    private final BibliotecaRepository bibliotecaRepository;
+    private final PasswordEncoder passwordEncoder;
 
-    public UsuarioService(UsuarioRepository usuarioRepository) {
+    public UsuarioService(UsuarioRepository usuarioRepository,
+                          BibliotecaRepository bibliotecaRepository,
+                          PasswordEncoder passwordEncoder) {
         this.usuarioRepository = usuarioRepository;
+        this.bibliotecaRepository = bibliotecaRepository;
+        this.passwordEncoder = passwordEncoder;
     }
 
-    public List<Usuario> listarTodos() {
-        return usuarioRepository.findAll();
+    public List<UsuarioResponse> listarTodos() {
+        return usuarioRepository.findAll().stream()
+                .map(UsuarioResponse::from)
+                .toList();
     }
 
-    public Optional<Usuario> buscarPorId(int id) {
-        return usuarioRepository.findById(id);
+    public UsuarioResponse buscarPorId(int id) {
+        return UsuarioResponse.from(buscarOuFalhar(id));
     }
 
-    public Usuario salvar(Usuario usuario) {
-        return usuarioRepository.save(usuario);
+    public UsuarioResponse buscarPorEmail(String email) {
+        return usuarioRepository.findByEmail(email)
+                .map(UsuarioResponse::from)
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Usuário com e-mail " + email + " não existe."));
+    }
+
+    public UsuarioResponse cadastrar(UsuarioRequest dto) {
+        garantirEmailLivre(dto.email());
+
+        Usuario usuario = new Usuario();
+        usuario.setNome(dto.nome());
+        usuario.setEmail(dto.email());
+        usuario.setSenha(passwordEncoder.encode(dto.senha()));
+        usuario.setPerfil("cliente");
+        usuario.setApelido(dto.apelido());
+        usuario.setFotoUrl(dto.fotoUrl());
+
+        return UsuarioResponse.from(usuarioRepository.save(usuario));
+    }
+
+    public UsuarioResponse atualizar(int id, UsuarioUpdateRequest dto) {
+        Usuario atual = buscarOuFalhar(id);
+
+        if (!atual.getEmail().equalsIgnoreCase(dto.email())) {
+            garantirEmailLivre(dto.email());
+        }
+
+        atual.setNome(dto.nome());
+        atual.setEmail(dto.email());
+        atual.setPerfil(dto.perfil());
+        atual.setApelido(dto.apelido());
+        atual.setFotoUrl(dto.fotoUrl());
+
+        return UsuarioResponse.from(usuarioRepository.save(atual));
+    }
+
+    public void deletar(int id) {
+        Usuario atual = buscarOuFalhar(id);
+
+        if (bibliotecaRepository.existsByUsuario_Id(id)) {
+            throw new RegraNegocioException(
+                    "O usuário '" + atual.getEmail() + "' possui jogos na biblioteca e não pode ser excluído.");
+        }
+
+        usuarioRepository.delete(atual);
     }
 
     private Usuario buscarOuFalhar(int id) {
@@ -34,23 +90,9 @@ public class UsuarioService {
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Usuario com id " + id + " não existe."));
     }
 
-    public Usuario atualizar(int id, Usuario usuario) {
-        Usuario atual = buscarOuFalhar(id);
-        atual.setNome(usuario.getNome());
-        atual.setEmail(usuario.getEmail());
-        atual.setSenha(usuario.getSenha());
-        atual.setPerfil(usuario.getPerfil());
-        atual.setApelido(usuario.getApelido());
-        atual.setFotoUrl(usuario.getFotoUrl());
-        return usuarioRepository.save(atual);
-    }
-
-    public void deletar(int id) {
-        usuarioRepository.delete(buscarOuFalhar(id));
-    }
-
-    public void cadastrarCliente(Usuario usuario) {
-        usuario.setPerfil("cliente");
-        usuarioRepository.save(usuario);
+    private void garantirEmailLivre(String email) {
+        if (usuarioRepository.existsByEmail(email)) {
+            throw new RegraNegocioException("Já existe um usuário cadastrado com o e-mail " + email + ".");
+        }
     }
 }

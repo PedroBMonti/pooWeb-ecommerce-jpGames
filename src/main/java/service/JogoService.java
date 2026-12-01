@@ -1,53 +1,92 @@
 package service;
 
+import dto.JogoRequest;
+import dto.JogoResponse;
+import exception.RecursoNaoEncontradoException;
+import exception.RegraNegocioException;
 import model.Jogo;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import repository.BibliotecaRepository;
 import repository.JogoRepository;
-import exception.RecursoNaoEncontradoException;
 
 import java.util.List;
-import java.util.Optional;
 
 @Service
 public class JogoService {
 
     private final JogoRepository jogoRepository;
+    private final BibliotecaRepository bibliotecaRepository;
+    private final CategoriaService categoriaService;
 
-    public JogoService(JogoRepository jogoRepository) {
+    public JogoService(JogoRepository jogoRepository,
+                       BibliotecaRepository bibliotecaRepository,
+                       CategoriaService categoriaService) {
         this.jogoRepository = jogoRepository;
+        this.bibliotecaRepository = bibliotecaRepository;
+        this.categoriaService = categoriaService;
     }
 
-    public List<Jogo> listarTodos() {
-        return jogoRepository.findAll();
+    @Transactional(readOnly = true)
+    public List<JogoResponse> listarTodos() {
+        return jogoRepository.findAll().stream()
+                .map(JogoResponse::from)
+                .toList();
     }
 
-    public Optional<Jogo> buscarPorId(int id) {
-        return jogoRepository.findById(id);
+    @Transactional(readOnly = true)
+    public List<JogoResponse> listarPorCategoria(int categoriaId) {
+        categoriaService.buscarOuFalhar(categoriaId);
+
+        return jogoRepository.findByCategoria_Id(categoriaId).stream()
+                .map(JogoResponse::from)
+                .toList();
     }
 
-    public Jogo salvar(Jogo jogo) {
-        return jogoRepository.save(jogo);
+    @Transactional(readOnly = true)
+    public JogoResponse buscarPorId(int id) {
+        return JogoResponse.from(buscarOuFalhar(id));
     }
 
-    private Jogo buscarOuFalhar(int id) {
+    @Transactional
+    public JogoResponse salvar(JogoRequest dto) {
+        Jogo jogo = new Jogo();
+        preencher(jogo, dto);
+        return JogoResponse.from(jogoRepository.save(jogo));
+    }
+
+    @Transactional
+    public JogoResponse atualizar(int id, JogoRequest dto) {
+        Jogo atual = buscarOuFalhar(id);
+        preencher(atual, dto);
+        return JogoResponse.from(jogoRepository.save(atual));
+    }
+
+    @Transactional
+    public void deletar(int id) {
+        Jogo atual = buscarOuFalhar(id);
+
+        if (bibliotecaRepository.existsByJogo_Id(id)) {
+            throw new RegraNegocioException(
+                    "O jogo '" + atual.getTitulo() + "' está na biblioteca de usuários e não pode ser excluído.");
+        }
+
+        jogoRepository.delete(atual);
+    }
+
+    public Jogo buscarOuFalhar(int id) {
         return jogoRepository.findById(id)
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Jogo com id " + id + " não existe."));
     }
 
-    public Jogo atualizar(int id, Jogo jogo) {
-        Jogo atual = buscarOuFalhar(id);
-        atual.setTitulo(jogo.getTitulo());
-        atual.setDescricao(jogo.getDescricao());
-        atual.setPreco(jogo.getPreco());
-        atual.setCategoriaId(jogo.getCategoriaId());
-        atual.setUrlImagem(jogo.getUrlImagem());
-        atual.setDesenvolvedora(jogo.getDesenvolvedora());
-        atual.setRequisitosMinimos(jogo.getRequisitosMinimos());
-        atual.setRequisitosRecomendados(jogo.getRequisitosRecomendados());
-        return jogoRepository.save(atual);
-    }
-
-    public void deletar(int id) {
-        jogoRepository.delete(buscarOuFalhar(id));
+    private void preencher(Jogo jogo, JogoRequest dto) {
+        jogo.setTitulo(dto.titulo());
+        jogo.setDescricao(dto.descricao());
+        jogo.setPreco(dto.preco());
+        jogo.setCategoria(categoriaService.buscarOuFalhar(dto.categoriaId()));
+        jogo.setUrlImagem(dto.urlImagem());
+        jogo.setDesenvolvedora(dto.desenvolvedora());
+        jogo.setRequisitosMinimos(dto.requisitosMinimos());
+        jogo.setRequisitosRecomendados(dto.requisitosRecomendados());
     }
 }
