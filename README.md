@@ -14,6 +14,29 @@ Disciplina: DPADP0346 — Programação Orientada a Objetos para Web II — Prof
 
 O JpGames é uma loja virtual de jogos digitais. Na disciplina de POO Web I ele foi desenvolvido com Spring MVC, JSP e JDBC. Em POO Web II o sistema foi refatorado para uma **API REST** (sem frontend), com Spring Boot, JPA, Flyway, documentação Swagger, autenticação JWT e Docker.
 
+## Diferenças entre POO Web I e POO Web II
+
+A versão da Web I continua no histórico do repositório (tag `v1.0`). A tabela resume o que mudou na refatoração.
+
+| Aspecto | POO Web I (`v1.0`) | POO Web II (esta versão) |
+| --- | --- | --- |
+| Tipo de aplicação | Site com telas (Spring MVC + JSP), empacotado como WAR | API REST sem frontend, empacotada como JAR e executada em contêiner |
+| Framework | Spring MVC 6 configurado manualmente (`web.xml`, `WebAppInitializer`, `AppConfig`) | Spring Boot 3.3.2 com configuração automática |
+| Acesso ao banco | JDBC puro com classes DAO e SQL escrito à mão (`ConexaoDB`) | Spring Data JPA/Hibernate com repositories e entidades mapeadas |
+| Estrutura do banco | Script SQL executado manualmente (`script_banco.sql`) | Migrations versionadas com Flyway (V1 estrutura, V2 dados iniciais) e `ddl-auto=validate` |
+| Camadas | Controller + DAO | Controller + Service (regras de negócio) + Repository, com DTOs de entrada e saída |
+| Retorno | Páginas JSP e redirecionamentos | JSON com os códigos HTTP corretos (200, 201, 204, 400, 401, 403, 404, 409) e cabeçalho `Location` |
+| Validação | Feita nos controllers/telas | Bean Validation nos DTOs (`@Valid`) e tratamento global de erros com `@RestControllerAdvice` |
+| Autenticação | Login por sessão HTTP (`HttpSession`), com a senha comparada diretamente no SQL | Spring Security com JWT sem estado, perfis `admin` e `cliente` e senhas com BCrypt |
+| Relacionamentos | Tabelas ligadas por consultas SQL | `@ManyToOne`, `@OneToMany` e muitos-para-muitos Usuário–Jogo (entidade `Biblioteca`) |
+| Documentação | Nenhuma | Swagger UI (Springdoc OpenAPI) com exemplos e respostas de erro |
+| Testes | Manuais, pelo navegador | Coleção Postman com 57 requisições e 79 asserções automatizadas |
+| Execução | Servidor de aplicação instalado na máquina e banco configurado à mão | `docker compose up -d --build` sobe a API e o PostgreSQL |
+
+Funcionalidades das telas da Web I que não fazem parte desta entrega (sem frontend): carrinho, checkout e a página "Minha conta". A parte de compra foi refeita como biblioteca do usuário, por meio dos endpoints `/api/biblioteca`.
+
+---
+
 ## Links da entrega
 
 - Repositório: https://github.com/PedroBMonti/pooWeb-ecommerce-jpGames
