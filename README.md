@@ -177,4 +177,6 @@ Em `src/main/resources`: o `application.properties` e a pasta `db/migration`, co
 
 ## Banco de dados
 
+Os dumps do banco da Web I estão no histórico do repositório. A Web II usa as migrations do Flyway (V1 e V2) como banco oficial da entrega.
+
 As tabelas `usuario`, `categoria`, `jogo` e `biblioteca` são criadas pela migration V1. A V2 insere o usuário admin, cinco categorias e três jogos de exemplo. A tabela `biblioteca` liga usuário e jogo (muitos-para-muitos), guarda a data de compra e tem `UNIQUE (usuario_id, jogo_id)`. Por ter colunas além das duas chaves, ela é mapeada como entidade de associação (`Biblioteca`, com dois `@ManyToOne`), e não como `@ManyToMany` simples.
