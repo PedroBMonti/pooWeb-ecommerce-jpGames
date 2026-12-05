@@ -40,7 +40,7 @@ Funcionalidades das telas da Web I que não fazem parte desta entrega (sem front
 ## Links da entrega
 
 - Repositório: https://github.com/PedroBMonti/pooWeb-ecommerce-jpGames
-- Vídeo de apresentação: LINK_DO_VIDEO
+- Vídeo de apresentação: [LINK_DO_VIDEO](https://drive.google.com/file/d/1U_6bVblJrNHZEg0tnkuOYELDy8Gh2o3D/view?usp=sharing)
 
 ---
 
